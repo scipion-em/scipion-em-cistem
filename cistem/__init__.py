@@ -29,11 +29,12 @@ import re
 
 import pwem
 import pyworkflow.utils as pwutils
+from pyworkflow import SPA, TOMO
 
 from .constants import *
 
 
-__version__ = '3.10.1'
+__version__ = '3.11.0'
 _logo = "cistem_logo.png"
 _references = ['Grant2018']
 
@@ -43,6 +44,7 @@ class Plugin(pwem.Plugin):
     _pathVars = [CISTEM_HOME, CTFFIND_HOME]
     _supportedVersions = [V1_0_0]
     _url = "https://github.com/scipion-em/scipion-em-cistem"
+    _processingField = [SPA, TOMO]
 
     @classmethod
     def _defineVariables(cls):
