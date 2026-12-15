@@ -46,7 +46,7 @@ from .protocol_streaming_base import CistemStreamingBase
 # Module level: these helpers are called unbound on light test harnesses.
 CTF_STEP_NAMES = ('estimateCtfStep', 'estimateCtfListStep')
 
-class CistemProtCTFFind(ProtCTFMicrographs):
+class CistemProtCTFFind(ProtCTFMicrographs, CistemStreamingBase):
     """
     Estimates the Contrast Transfer Function (CTF) parameters of cryo-EM
     micrographs using CTFFIND. The protocol evaluates the optical effects
@@ -208,6 +208,16 @@ class CistemProtCTFFind(ProtCTFMicrographs):
 
     def _defineCtfParamsDict(self):
         ProtCTFMicrographs._defineCtfParamsDict(self)
+        # Recover amplitude contrast from the first input micrograph
+        if self._params.get('ampContrast') is None:
+            inputMics = self.getInputMicrographs()
+            mic = inputMics.getFirstItem()
+            if mic is not None:
+                acq = mic.getAcquisition()
+                ampContrast = acq.getAmplitudeContrast()
+                if ampContrast is not None:
+                    self._params['ampContrast'] = float(ampContrast)
+
         self._ctfProgram = ProgramCtffind(self)
 
     # -------------------------- STEPS functions ------------------------------
