@@ -73,6 +73,16 @@ class CistemProtCTFFind(CistemStreamingBase, ProtCTFMicrographs):
 
     def _defineCtfParamsDict(self):
         ProtCTFMicrographs._defineCtfParamsDict(self)
+        # Recover amplitude contrast from the first input micrograph
+        if self._params.get('ampContrast') is None:
+            inputMics = self.getInputMicrographs()
+            mic = inputMics.getFirstItem()
+            if mic is not None:
+                acq = mic.getAcquisition()
+                ampContrast = acq.getAmplitudeContrast()
+                if ampContrast is not None:
+                    self._params['ampContrast'] = float(ampContrast)
+
         self._ctfProgram = ProgramCtffind(self)
 
     # -------------------------- STEPS functions ------------------------------
