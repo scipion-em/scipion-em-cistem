@@ -338,7 +338,15 @@ class CistemStreamingBase:
         getIdSet = getattr(outputSet, 'getIdSet', None)
 
         if callable(getIdSet):
-            return set(getIdSet())
+            try:
+                return set(getIdSet())
+            except Exception:
+                # An output created when every item had failed holds
+                # nothing, and in classic Scipion its file was left
+                # without any table: nothing was published yet
+                if outputSet.getSize() == 0:
+                    return set()
+                raise
 
         return {item.getObjId() for item in outputSet}
 

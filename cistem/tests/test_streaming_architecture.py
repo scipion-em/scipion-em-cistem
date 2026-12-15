@@ -2334,3 +2334,25 @@ class TestCistemPickingGeneratorPrerequisites(unittest.TestCase):
 
         convertId = protocol.inserted[0][2]
         self.assertEqual([convertId], protocol.inserted[1][1])
+
+
+class _OutputWithoutTable:
+    """An output created when every item failed: classic Scipion left its file without any table."""
+
+    def __init__(self, size):
+        self.size = size
+
+    def getIdSet(self):
+        raise Exception("no such table: Objects")
+
+    def getSize(self):
+        return self.size
+
+
+class TestCistemPublishedIds(unittest.TestCase):
+    def test_AnEmptyOutputLeftWithoutTableHasPublishedNothing(self):
+        self.assertEqual(CistemStreamingBase._getOutputIdSet(_OutputWithoutTable(0)), set())
+
+    def test_AnOutputWithItemsThatCannotBeReadStillFails(self):
+        with self.assertRaises(Exception):
+            CistemStreamingBase._getOutputIdSet(_OutputWithoutTable(3))
