@@ -2356,3 +2356,48 @@ class TestCistemPublishedIds(unittest.TestCase):
     def test_AnOutputWithItemsThatCannotBeReadStillFails(self):
         with self.assertRaises(Exception):
             CistemStreamingBase._getOutputIdSet(_OutputWithoutTable(3))
+
+
+
+class TestCistemStepsStoredFromTheMainThread(unittest.TestCase):
+    """ The steps generator thread must not rewrite the steps file while the executor writes it from the main
+    thread: that broke runs with "Recursive use of cursors not allowed" / "no such table: Objects". """
+
+    @staticmethod
+    def _protocol(withOwnCheck=True):
+        from pyworkflow.protocol import Protocol
+        from cistem.protocols.protocol_streaming_base import CistemStreamingBase
+
+        class _Streaming(CistemStreamingBase, Protocol):
+            if withOwnCheck:
+                def _stepsCheck(self):
+                    if getattr(self, '_newSteps', False):
+                        self.updateSteps()
+
+        return _Streaming()
+
+    def _updateFromAThread(self, protocol):
+        import threading
+        from unittest import mock
+        from pyworkflow.protocol import Protocol
+        protocol._newSteps = False
+        with mock.patch.object(Protocol, 'updateSteps') as stored:
+            thread = threading.Thread(target=protocol.updateSteps)
+            thread.start()
+            thread.join()
+        return stored
+
+    def testFromTheGeneratorThreadTheStepsAreLeftToTheStepsCheck(self):
+        protocol = self._protocol()
+        self._updateFromAThread(protocol).assert_not_called()
+        self.assertTrue(protocol._newSteps)
+
+    def testFromTheMainThreadTheStepsAreStored(self):
+        from unittest import mock
+        from pyworkflow.protocol import Protocol
+        with mock.patch.object(Protocol, 'updateSteps') as stored:
+            self._protocol().updateSteps()
+        stored.assert_called_once()
+
+    def testWithoutAStepsCheckThatStoresThemTheyAreStoredAtOnce(self):
+        self._updateFromAThread(self._protocol(withOwnCheck=False)).assert_called_once()
