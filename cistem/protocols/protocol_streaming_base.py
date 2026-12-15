@@ -17,6 +17,7 @@
 
 import json
 import os
+import threading
 
 import pyworkflow.protocol.constants as cons
 
@@ -49,6 +50,23 @@ class CistemStreamingBase:
     items, and a full rescan on every poll would make it slower the longer
     it runs.
     """
+
+    def updateSteps(self):
+        """Store the steps list, but only from the main thread.
+
+        The thread executor writes the steps file from the main thread when a
+        step starts or ends. A steps generator running in its own thread that
+        rewrote the same file at the same time broke it (sqlite "Recursive use
+        of cursors not allowed", "no such table: Objects") and failed the run.
+        From the generator, the new steps are left to the protocol's
+        _stepsCheck, which stores them from the main thread.
+        """
+        from pyworkflow.protocol import Protocol
+        storesOnCheck = getattr(type(self), '_stepsCheck', None) is not Protocol._stepsCheck
+        if storesOnCheck and threading.current_thread() is not threading.main_thread():
+            self._newSteps = True
+            return
+        super().updateSteps()
 
     # ------------------------ per-item artefacts -----------------------
 
@@ -338,7 +356,15 @@ class CistemStreamingBase:
         getIdSet = getattr(outputSet, 'getIdSet', None)
 
         if callable(getIdSet):
-            return set(getIdSet())
+            try:
+                return set(getIdSet())
+            except Exception:
+                # An output created when every item had failed holds
+                # nothing, and in classic Scipion its file was left
+                # without any table: nothing was published yet
+                if outputSet.getSize() == 0:
+                    return set()
+                raise
 
         return {item.getObjId() for item in outputSet}
 
