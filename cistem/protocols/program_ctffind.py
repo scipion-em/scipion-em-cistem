@@ -374,7 +374,7 @@ class ProgramCtffind:
         else:
             paramDict['measureThickness'] = "no"
 
-        args = """   << eof > %(ctffindOut)s
+        args = """   << eof > "%(ctffindOut)s"
 %(micFn)s
 %(ctffindPSD)s
 %(samplingRate)f
@@ -398,8 +398,8 @@ eof\n
 """
 
         if protocol.usePowerSpectra:
-            args = args.replace('<< eof > %(ctffindOut)s',
-                                '--amplitude-spectrum-input << eof > %(ctffindOut)s')
+            args = args.replace('<< eof > "%(ctffindOut)s"',
+                                '--amplitude-spectrum-input << eof > "%(ctffindOut)s"')
             args = args.replace('%(samplingRate)f',
                                 '%(powerSpectraPix)f')
 
